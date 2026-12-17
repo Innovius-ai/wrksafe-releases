@@ -1,0 +1,166 @@
+name: Check 4.2.7 Windows catalog packages
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 7
+    steps:
+      - name: Recreate the public preview package files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path 'chocolatey/tools','manifests','feed' | Out-Null
+          @'
+          <?xml version="1.0" encoding="utf-8"?>
+          <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+            <metadata>
+              <id>wrksafe-preview</id>
+              <version>4.2.7</version>
+              <title>WrkSafe (unsigned Windows preview)</title>
+              <authors>Innovius UG (haftungsbeschränkt)</authors>
+              <copyright>Copyright © Innovius UG (haftungsbeschränkt)</copyright>
+              <projectUrl>https://wrksafe.com/</projectUrl>
+              <docsUrl>https://github.com/Innovius-ai/wrksafe-releases#deployment-for-it</docsUrl>
+              <iconUrl>https://wrksafe.com/web-app-manifest-512x512.png</iconUrl>
+              <requireLicenseAcceptance>false</requireLicenseAcceptance>
+              <tags>wrksafe enterprise ai chat admin x64</tags>
+              <summary>WrkSafe (unsigned Windows preview) enterprise AI workspace</summary>
+              <description>Use your work email to access your organization's AI workspace. Requires an organization account. Installs per machine.</description>
+              <releaseNotes>https://github.com/Innovius-ai/wrksafe-releases/releases/tag/v4.2.7</releaseNotes>
+            </metadata>
+            <files><file src="tools\**" target="tools" /></files>
+          </package>
+          '@ | Set-Content -Encoding utf8 -LiteralPath 'chocolatey/wrksafe-preview.nuspec'
+          @'
+          $ErrorActionPreference = 'Stop'
+          if (!(Get-OSArchitectureWidth -Compare 64)) { throw 'WrkSafe requires 64-bit Windows.' }
+          $params = @{
+            PackageName = $env:ChocolateyPackageName
+            FileType = 'exe'
+            Url64bit = 'https://github.com/Innovius-ai/wrksafe-releases/releases/download/v4.2.7/WrkSafe-4.2.7-windows-x64-unsigned-preview-setup.exe'
+            Checksum64 = '46b4aab56c4ff8226a09a9ec2d8540fa133e2186af84d3be1053f14907f4de67'
+            ChecksumType64 = 'sha256'
+            SilentArgs = '/S /allusers'
+            ValidExitCodes = @(0,3010)
+          }
+          Install-ChocolateyPackage @params
+          '@ | Set-Content -Encoding utf8 -LiteralPath 'chocolatey/tools/chocolateyinstall.ps1'
+          @'
+          $ErrorActionPreference = 'Stop'
+          $path = Join-Path $env:ProgramFiles 'WrkSafe\Uninstall WrkSafe.exe'
+          if (Test-Path -LiteralPath $path) {
+            Uninstall-ChocolateyPackage -PackageName $env:ChocolateyPackageName -FileType exe -File $path -SilentArgs '/S /allusers'
+          }
+          '@ | Set-Content -Encoding utf8 -LiteralPath 'chocolatey/tools/chocolateyuninstall.ps1'
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+          PackageIdentifier: Innovius.WrkSafe.Preview.Portable
+          PackageVersion: 4.2.7
+          InstallerType: portable
+          Commands:
+            - wrksafe-preview
+          Installers:
+            - Architecture: x64
+              InstallerUrl: https://github.com/Innovius-ai/wrksafe-releases/releases/download/v4.2.7/WrkSafe-4.2.7-windows-x64-unsigned-preview-portable.exe
+              InstallerSha256: 2A7C7A5B31134AA22CA297EE2E822E78159678B948C3F7EED426335422812874
+          ManifestType: installer
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -Encoding utf8 -LiteralPath 'manifests/Innovius.WrkSafe.Preview.Portable.installer.yaml'
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
+          PackageIdentifier: Innovius.WrkSafe.Preview.Portable
+          PackageVersion: 4.2.7
+          DefaultLocale: en-US
+          ManifestType: version
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -Encoding utf8 -LiteralPath 'manifests/Innovius.WrkSafe.Preview.Portable.yaml'
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+          PackageIdentifier: Innovius.WrkSafe.Preview.Portable
+          PackageVersion: 4.2.7
+          PackageLocale: en-US
+          Publisher: Innovius UG (haftungsbeschränkt)
+          PublisherUrl: https://innovius.ai/
+          PublisherSupportUrl: https://wrksafe.com/#support
+          PrivacyUrl: https://wrksafe.com/privacy.html
+          PackageName: WrkSafe (unsigned Windows preview)
+          PackageUrl: https://wrksafe.com/downloads.html
+          License: Proprietary
+          ShortDescription: Sign in to your company AI workspace with your work email.
+          ManifestType: defaultLocale
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -Encoding utf8 -LiteralPath 'manifests/Innovius.WrkSafe.Preview.Portable.locale.en-US.yaml'
+          @'
+          # Validate Authenticode using the Windows trust store before creating public packages.
+          [CmdletBinding()]
+          param(
+              [Parameter(Mandatory, Position=0)][ValidateNotNullOrEmpty()][string]$PublisherName,
+              [Parameter(Mandatory, Position=1, ValueFromRemainingArguments)][string[]]$Files
+          )
+          $ErrorActionPreference = 'Stop'
+          foreach ($file in $Files) {
+              $signature = Get-AuthenticodeSignature -LiteralPath $file
+              if ($signature.Status -ne 'Valid' -or $signature.SignatureType -ne 'Authenticode' -or
+                  !$signature.TimeStamperCertificate -or !$signature.SignerCertificate -or
+                  $signature.SignerCertificate.GetNameInfo('SimpleName', $false) -cne $PublisherName) {
+                  throw "Unexpected publisher, missing timestamp or invalid Authenticode signature on $file"
+              }
+          }
+          '@ | Set-Content -Encoding utf8 -LiteralPath 'verify-windows.ps1'
+      - name: Require timestamped publisher signatures for production
+        shell: pwsh
+        run: |
+          $signed = (Get-Command pwsh).Source
+          $publisher = (Get-AuthenticodeSignature $signed).SignerCertificate.GetNameInfo('SimpleName', $false)
+          if ($publisher -ne 'Microsoft Corporation') { throw 'Unexpected positive control signer' }
+          pwsh -NoLogo -NonInteractive -NoProfile -File ./verify-windows.ps1 $publisher $signed $signed
+          if ($LASTEXITCODE -ne 0) { throw 'Signed positive control rejected' }
+          $items = @{
+            'setup' = '46b4aab56c4ff8226a09a9ec2d8540fa133e2186af84d3be1053f14907f4de67'
+            'portable' = '2a7c7a5b31134aa22ca297ee2e822e78159678b948c3f7eed426335422812874'
+          }
+          foreach ($kind in $items.Keys) {
+            $name = "WrkSafe-4.2.7-windows-x64-unsigned-preview-$kind.exe"
+            Invoke-WebRequest "https://github.com/Innovius-ai/wrksafe-releases/releases/download/v4.2.7/$name" -OutFile $name
+            if ((Get-FileHash $name).Hash -ne $items[$kind]) { throw 'Unexpected preview' }
+            $rejected = $false
+            try { & ./verify-windows.ps1 -PublisherName $publisher -Files @($signed, $name) }
+            catch { if ($_.Exception.Message -notlike "*invalid Authenticode signature on $name") { throw }; $rejected = $true }
+            if (!$rejected) { throw 'Unsigned executable passed the signed gate' }
+            Write-Output "Rejected unsigned $kind"
+          }
+      - name: Check Chocolatey packing and machine installation
+        shell: pwsh
+        run: |
+          choco pack chocolatey/wrksafe-preview.nuspec --output-directory feed
+          if ($LASTEXITCODE -ne 0) { throw 'Chocolatey pack failed' }
+          choco install wrksafe-preview --version=4.2.7 --source="$PWD\feed" -y
+          $exe = "$env:ProgramFiles\WrkSafe\WrkSafe.exe"
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $exe)) { throw 'Installation failed' }
+          choco uninstall wrksafe-preview -y
+          if ($LASTEXITCODE -ne 0) { throw 'Chocolatey uninstall failed' }
+          for ($i=0; $i -lt 30 -and (Test-Path $exe); $i++) { Start-Sleep 1 }
+          if (Test-Path $exe) { throw 'Application remained after uninstall' }
+      - name: Validate the multi-file WinGet manifest and per-user command
+        shell: pwsh
+        run: |
+          winget --version
+          winget validate --manifest manifests
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet rejected the manifest' }
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw 'Local manifest support unavailable' }
+          try {
+            winget install --manifest manifests --scope user --silent --disable-interactivity
+            if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
+            $exe = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\wrksafe-preview.exe"
+            if ((Get-FileHash $exe).Hash -ne '2A7C7A5B31134AA22CA297EE2E822E78159678B948C3F7EED426335422812874') { throw 'Wrong executable' }
+            # Omit the Store only on this disposable VM to avoid its license prompt.
+            winget source remove --name msstore
+            $record = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Innovius.WrkSafe.Preview.Portable*')
+            if ($record.Count -ne 1) { throw 'Expected a single portable package' }
+            winget uninstall --product-code $record[0].PSChildName --silent --disable-interactivity
+            if ($LASTEXITCODE -ne 0 -or (Test-Path $exe)) { throw 'Removal failed' }
+          } finally {
+            winget settings --disable LocalManifestFiles
+          }
