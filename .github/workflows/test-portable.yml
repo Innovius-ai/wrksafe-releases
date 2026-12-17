@@ -1,0 +1,28 @@
+name: Test portable WinGet preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-2025
+    timeout-minutes: 4
+    steps:
+      - name: Validate manifest and test per-user install
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://raw.githubusercontent.com/Innovius-ai/wrksafe-releases/e18911cab9fd47771e749c217b2a8df1f179e239/winget/4.2.7/wrksafe-preview.yaml' -OutFile wrksafe-preview.yaml
+          winget validate --manifest wrksafe-preview.yaml
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet rejected the manifest' }
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw 'Local manifest support unavailable' }
+          try {
+            winget install --manifest wrksafe-preview.yaml --scope user --silent --disable-interactivity
+            if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
+            $exe = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\wrksafe-preview.exe"
+            if ((Get-FileHash $exe).Hash -ne '2A7C7A5B31134AA22CA297EE2E822E78159678B948C3F7EED426335422812874') { throw 'Wrong executable' }
+            winget uninstall --id Innovius.WrkSafe.Preview.Portable --exact --silent --disable-interactivity
+            if ($LASTEXITCODE -ne 0 -or (Test-Path $exe)) { throw 'Removal failed' }
+          } finally {
+            winget settings --disable LocalManifestFiles
+          }
