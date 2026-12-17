@@ -1,0 +1,60 @@
+name: Test Android download
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: WrkSafe release version
+        required: true
+      sha256:
+        description: Expected APK checksum
+        required: true
+permissions: {}
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VERSION: ${{ inputs.version }}
+      EXPECTED: ${{ inputs.sha256 }}
+    steps:
+      - name: Fetch and verify the signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $EXPECTED =~ ^[0-9a-f]{64}$ ]]
+          curl -fsSL "https://github.com/Innovius-ai/wrksafe-releases/releases/download/v$VERSION/WrkSafe-$VERSION-android.apk" -o WrkSafe.apk
+          echo "$EXPECTED  WrkSafe.apk" | sha256sum -c
+          verifier=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$verifier" verify --print-certs WrkSafe.apk | grep -i 'SHA-256 digest: 15dbd45d071f9a3be550a6300b471f3240bbab993516a0b0995d5ef7021473cd'
+      - name: Cold start and relaunch in a clean Android profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "$image" </dev/null
+          echo no | avdmanager create avd --name test --package "$image"
+          if ! test -w /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          emulator -avd test -no-boot-anim -no-window -no-snapshot -no-audio -no-metrics -gpu swiftshader_indirect -cores 2 -memory 3072 >emulator.log 2>&1 &
+          id=$!
+          trap 'adb emu kill || true' EXIT
+          for i in {1..120}; do
+            kill -0 "$id" || { tail -12 emulator.log; exit 1; }
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; then break; fi
+            sleep 2
+          done
+          adb install WrkSafe.apk
+          for i in 1 2; do
+            adb shell am start -W -n app.wrksafe.com/.MainActivity | tee start.log
+            grep -q 'Status: ok' start.log
+            for j in {1..20}; do
+              adb shell uiautomator dump /sdcard/view.xml >/dev/null || true
+              if adb exec-out cat /sdcard/view.xml | grep -qi 'work email'; then break; fi
+              sleep 2
+            done
+            adb exec-out cat /sdcard/view.xml >view.xml
+            grep -qi 'work email' view.xml
+            grep -qi 'Continue' view.xml
+            adb shell pidof app.wrksafe.com
+            adb shell am force-stop app.wrksafe.com
+          done
