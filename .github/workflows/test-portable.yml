@@ -21,7 +21,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
             $exe = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\wrksafe-preview.exe"
             if ((Get-FileHash $exe).Hash -ne '2A7C7A5B31134AA22CA297EE2E822E78159678B948C3F7EED426335422812874') { throw 'Wrong executable' }
-            winget uninstall --id Innovius.WrkSafe.Preview.Portable --exact --silent --disable-interactivity
+            winget uninstall --id Innovius.WrkSafe.Preview.Portable --source winget --exact --silent --disable-interactivity
             if ($LASTEXITCODE -ne 0 -or (Test-Path $exe)) { throw 'Removal failed' }
           } finally {
             winget settings --disable LocalManifestFiles
