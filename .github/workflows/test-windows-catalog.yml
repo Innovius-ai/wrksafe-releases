@@ -130,6 +130,22 @@ jobs:
             if (!$rejected) { throw 'Unsigned executable passed the signed gate' }
             Write-Output "Rejected unsigned $kind"
           }
+      - name: Use a WinGet client with schema 1.28 support
+        shell: powershell
+        run: |
+          if ([version]((winget --version).TrimStart('v')) -ge [version]'1.28') { return }
+          $source = 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320'
+          $bundle = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest "$source/$bundle" -OutFile $bundle -UseBasicParsing
+          Invoke-WebRequest "$source/DesktopAppInstaller_Dependencies.zip" -OutFile deps.zip -UseBasicParsing
+          if ((Get-FileHash $bundle).Hash -ne 'b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c') { throw 'WinGet checksum mismatch' }
+          if ((Get-FileHash deps.zip).Hash -ne '30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0') { throw 'Dependency checksum mismatch' }
+          Expand-Archive deps.zip deps
+          $dependencies = @(Get-ChildItem -Recurse deps -File | Where-Object { $_.Extension -in @('.msix','.appx') -and $_.FullName -match 'x64' })
+          if (!$dependencies.Count) { throw 'No x64 dependencies' }
+          Add-AppxPackage -Path $bundle -DependencyPath $dependencies.FullName
+          winget --version
       - name: Check Chocolatey packing and machine installation
         shell: pwsh
         run: |
