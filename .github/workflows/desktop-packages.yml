@@ -65,7 +65,10 @@ jobs:
           if ($env:TARGET -eq 'windows') {
             $nsis = node -e "const r=require('module').createRequire(require.resolve('electron-builder'));r('app-builder-lib/out/toolsets/windows').getMakeNsisPath('1.2.1').then(b=>console.log(require('path').join(require('path').dirname(b.path),'windows')))" | Select-Object -Last 1
             if ($LASTEXITCODE -ne 0 -or !(Test-Path "$nsis/Bin/makensis.exe")) { throw 'Cannot locate the verified NSIS compiler' }
-            $env:ELECTRON_BUILDER_NSIS_DIR = $nsis
+            $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+            Copy-Item -Recurse -LiteralPath $nsis -Destination $stage
+            Copy-Item -LiteralPath (Join-Path (Split-Path $nsis) 'elevate.exe') -Destination $stage
+            $env:ELECTRON_BUILDER_NSIS_DIR = $stage
           }
           Set-Location payload
           if ($env:TARGET -eq 'windows') {
