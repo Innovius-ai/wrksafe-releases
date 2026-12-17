@@ -30,10 +30,11 @@ Choose one method. The preview packages are distributed directly by Innovius. Th
 
 - **Installer** offers a per-user or machine installation. For silent deployment, run the setup EXE with `/S /allusers` as administrator or `/S /currentuser` as the user.
 - **Portable** runs without a machine installation. Settings are still stored in the user's profile.
-- **WinGet** uses the [admin archive](https://github.com/Innovius-ai/wrksafe-releases/releases/download/v4.2.7/WrkSafe-4.2.7-windows-unsigned-preview-admin.zip). On a test machine where local manifests are already allowed, extract the ZIP, then run the following command from the extracted directory.
+- **WinGet** installs the portable preview for the current user. This requires a device where local manifests are allowed. Use the [versioned manifest](https://raw.githubusercontent.com/Innovius-ai/wrksafe-releases/e18911cab9fd47771e749c217b2a8df1f179e239/winget/4.2.7/wrksafe-preview.yaml) below. The older setup-based manifest in the admin ZIP passed validation but stalled during installation on test runners. Use the portable manifest with WinGet.
 
 ```powershell
-winget install --manifest .\manifests\i\Innovius\WrkSafe\Preview\4.2.7 --scope machine --silent
+Invoke-WebRequest 'https://raw.githubusercontent.com/Innovius-ai/wrksafe-releases/e18911cab9fd47771e749c217b2a8df1f179e239/winget/4.2.7/wrksafe-preview.yaml' -OutFile wrksafe-preview.yaml
+winget install --manifest .\wrksafe-preview.yaml --scope user --silent
 ```
 
 - **Chocolatey** uses the [Innovius preview package](https://github.com/Innovius-ai/wrksafe-releases/releases/download/v4.2.7/wrksafe-preview.4.2.7.nupkg). Place the verified NUPKG alone in a directory or in an approved internal feed. In that directory run the following command as administrator.
