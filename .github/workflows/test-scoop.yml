@@ -15,6 +15,10 @@ jobs:
           git clone --quiet --depth 1 --branch v0.6.0 https://github.com/ScoopInstaller/Scoop.git $root
           if ((git -C $root rev-parse HEAD) -ne 'e6aa3b366bdee8ed138c1e0f7b85192ebdd35d0f') { throw 'Unexpected Scoop commit' }
           $scoop = "$root\bin\scoop.ps1"
+          foreach ($dir in 'shims','buckets','cache','persist') {
+            New-Item -ItemType Directory -Force -Path "$env:SCOOP\$dir" | Out-Null
+          }
+          $env:PATH = "$root\bin;$env:SCOOP\shims;$env:PATH"
           & $scoop config last_update (Get-Date -Format o)
           & $scoop bucket add wrksafe https://github.com/Innovius-ai/scoop-wrksafe
           if ($LASTEXITCODE -ne 0) { throw 'Could not add WrkSafe bucket' }
