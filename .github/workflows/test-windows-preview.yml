@@ -8,6 +8,9 @@ on:
       sha256:
         description: Expected SHA-256 for the preview installer
         required: true
+      packages:
+        description: Expected SHA-256 for preview admin packages
+        required: true
 permissions:
   contents: read
 jobs:
@@ -21,6 +24,7 @@ jobs:
       - name: Fetch and verify the preview
         shell: pwsh
         env:
+          PACKAGES: ${{ inputs.packages }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$' -or $env:EXPECTED -notmatch '^[A-Fa-f0-9]{64}$') { throw 'Invalid version or checksum' }
@@ -28,6 +32,25 @@ jobs:
           gh release download "v$env:VERSION" --repo "$env:GITHUB_REPOSITORY" --pattern "$name"
           if ($LASTEXITCODE -ne 0 -or (Get-FileHash $name).Hash -ne $env:EXPECTED) { throw 'Unexpected installer' }
           Move-Item $name setup.exe
+          $zip = "WrkSafe-$env:VERSION-windows-unsigned-preview-admin.zip"
+          gh release download "v$env:VERSION" --repo "$env:GITHUB_REPOSITORY" --pattern "$zip"
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $zip).Hash -ne $env:PACKAGES) { throw 'Unexpected packages' }
+          Expand-Archive $zip -DestinationPath admin
+      - name: Validate the Windows preview packages
+        shell: pwsh
+        run: |
+          if (Get-Command winget -ErrorAction SilentlyContinue) {
+            winget validate --manifest "admin/manifests/i/Innovius/WrkSafe/Preview/$env:VERSION"
+            if ($LASTEXITCODE -ne 0) { throw 'Invalid WinGet metadata' }
+          }
+          choco pack admin/chocolatey/wrksafe-preview.nuspec --output-directory "$PWD"
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to build package' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chocolatey-preview
+          path: wrksafe-preview.*.nupkg
+          retention-days: 2
+          if-no-files-found: error
       - name: Check silent installation and deployment
         shell: pwsh
         run: |
