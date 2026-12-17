@@ -1,0 +1,54 @@
+name: Test public Windows preview packages
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: WrkSafe version
+        required: true
+      package_hash:
+        description: SHA-256 of Chocolatey preview
+        required: true
+      zip_hash:
+        description: SHA-256 of the WinGet archive
+        required: true
+permissions: {}
+jobs:
+  packages:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ inputs.version }}
+      NUPKG: ${{ inputs.package_hash }}
+      ARCHIVE: ${{ inputs.zip_hash }}
+    steps:
+      - name: Fetch and verify both public packages
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          $url = "https://github.com/Innovius-ai/wrksafe-releases/releases/download/v$env:VERSION"
+          $package = "wrksafe-preview.$env:VERSION.nupkg"
+          Invoke-WebRequest "$url/$package" -OutFile $package
+          Invoke-WebRequest "$url/WrkSafe-$env:VERSION-windows-unsigned-preview-admin.zip" -OutFile manifests.zip
+          if ((Get-FileHash $package).Hash -ne $env:NUPKG -or (Get-FileHash manifests.zip).Hash -ne $env:ARCHIVE) { throw 'Package hash mismatch' }
+          Expand-Archive manifests.zip admin
+      - name: Test Chocolatey local feed
+        shell: pwsh
+        run: |
+          choco install wrksafe-preview --version="$env:VERSION" --source="$PWD" -y
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path "$env:ProgramFiles\WrkSafe\WrkSafe.exe")) { throw 'Chocolatey installation failed' }
+          choco uninstall wrksafe-preview -y
+          if ($LASTEXITCODE -ne 0) { throw 'Chocolatey uninstall failed' }
+          $app = "$env:ProgramFiles\WrkSafe\WrkSafe.exe"
+          for ($i=0; $i -lt 30 -and (Test-Path $app); $i++) { Start-Sleep 1 }
+          if (Test-Path $app) { throw 'Application remained after uninstall' }
+      - name: Test WinGet local manifest in this disposable VM
+        shell: pwsh
+        run: |
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot test a local manifest on this runner' }
+          try {
+            winget install --manifest "admin/manifests/i/Innovius/WrkSafe/Preview/$env:VERSION" --scope machine --silent --disable-interactivity
+            if ($LASTEXITCODE -ne 0 -or !(Test-Path "$env:ProgramFiles\WrkSafe\WrkSafe.exe")) { throw 'WinGet installation failed' }
+          } finally {
+            winget settings --disable LocalManifestFiles
+          }
