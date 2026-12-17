@@ -1,0 +1,55 @@
+name: Check WinGet installation on fresh Windows
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: WrkSafe version
+        required: true
+      zip_hash:
+        description: SHA-256 of the WinGet archive
+        required: true
+permissions: {}
+jobs:
+  winget:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        scope: [user, machine]
+    env:
+      VERSION: ${{ inputs.version }}
+      SCOPE: ${{ matrix.scope }}
+      ARCHIVE: ${{ inputs.zip_hash }}
+    steps:
+      - name: Fetch and verify the public manifest
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          $url = "https://github.com/Innovius-ai/wrksafe-releases/releases/download/v$env:VERSION"
+          Invoke-WebRequest "$url/WrkSafe-$env:VERSION-windows-unsigned-preview-admin.zip" -OutFile manifests.zip
+          if ((Get-FileHash manifests.zip).Hash -ne $env:ARCHIVE) { throw 'Package hash mismatch' }
+          Expand-Archive manifests.zip admin
+      - name: Test WinGet local manifest in this disposable VM
+        shell: pwsh
+        run: |
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot test a local manifest on this runner' }
+          try {
+            $switch = if ($env:SCOPE -eq 'user') { '/currentuser' } else { '/allusers' }
+            $exe = if ($env:SCOPE -eq 'user') { "$env:LOCALAPPDATA\Programs\WrkSafe\WrkSafe.exe" } else { "$env:ProgramFiles\WrkSafe\WrkSafe.exe" }
+            $arguments = "install --manifest admin/manifests/i/Innovius/WrkSafe/Preview/$env:VERSION --scope $env:SCOPE --override `"/S $switch`" --silent --disable-interactivity --verbose-logs"
+            $p = Start-Process -FilePath 'winget.exe' -ArgumentList $arguments -PassThru -NoNewWindow
+            if (!$p.WaitForExit(65000)) {
+              Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'WrkSafe|Innovius' } | Select-Object Name,CommandLine
+              Get-Process -Name '*WrkSafe*','*Innovius*' -ErrorAction SilentlyContinue | Select-Object ProcessName,MainWindowTitle
+              $logs = "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir"
+              Get-ChildItem "$logs/*.log" | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 18
+              if (Test-Path $exe) { Write-Host 'App is present' }
+              throw 'WinGet did not finish in time'
+            }
+            if ($p.ExitCode -ne 0 -or !(Test-Path $exe)) { throw "WinGet installation failed with $($p.ExitCode)" }
+          } finally {
+            winget settings --disable LocalManifestFiles
+          }
