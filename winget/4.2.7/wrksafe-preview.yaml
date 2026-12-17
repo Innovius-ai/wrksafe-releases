@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.10.0.schema.json
+PackageIdentifier: Innovius.WrkSafe.Preview.Portable
+PackageVersion: 4.2.7
+PackageLocale: en-US
+Publisher: Innovius UG (haftungsbeschränkt)
+PackageName: WrkSafe (unsigned Windows preview)
+PackageUrl: https://wrksafe.com/downloads.html
+License: Proprietary
+ShortDescription: Unsigned WrkSafe preview for approved test devices. Requires a company account.
+InstallerType: portable
+Commands:
+  - wrksafe-preview
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Innovius-ai/wrksafe-releases/releases/download/v4.2.7/WrkSafe-4.2.7-windows-x64-unsigned-preview-portable.exe
+    InstallerSha256: 2A7C7A5B31134AA22CA297EE2E822E78159678B948C3F7EED426335422812874
+ManifestType: singleton
+ManifestVersion: 1.10.0
