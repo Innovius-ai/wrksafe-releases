@@ -33,7 +33,11 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           image="system-images;android-35;google_apis;x86_64"
           sdkmanager "$image" </dev/null
-          echo no | avdmanager create avd --name test --package "$image"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name test --package "$image" --path "$ANDROID_AVD_HOME/test.avd"
+          test -f "$ANDROID_AVD_HOME/test.ini"
+          emulator -list-avds
           if ! test -w /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           emulator -avd test -no-boot-anim -no-window -no-snapshot -no-audio -no-metrics -gpu swiftshader_indirect -cores 2 -memory 3072 >emulator.log 2>&1 &
           id=$!
