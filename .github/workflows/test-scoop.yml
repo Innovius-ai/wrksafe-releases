@@ -1,0 +1,28 @@
+name: Test Scoop preview
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  scoop:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - name: Install from the public bucket and check the portable executable
+        shell: pwsh
+        run: |
+          $env:SCOOP = "$env:RUNNER_TEMP\scoop"
+          $root = "$env:SCOOP\apps\scoop\current"
+          git clone --quiet --depth 1 --branch v0.6.0 https://github.com/ScoopInstaller/Scoop.git $root
+          if ((git -C $root rev-parse HEAD) -ne 'e6aa3b366bdee8ed138c1e0f7b85192ebdd35d0f') { throw 'Unexpected Scoop commit' }
+          $scoop = "$root\bin\scoop.ps1"
+          & $scoop config last_update (Get-Date -Format o)
+          & $scoop bucket add wrksafe https://github.com/Innovius-ai/scoop-wrksafe
+          if ($LASTEXITCODE -ne 0) { throw 'Could not add WrkSafe bucket' }
+          & $scoop install wrksafe/wrksafe-preview
+          $exe = "$env:SCOOP\apps\wrksafe-preview\current\WrkSafe.exe"
+          if ((Get-FileHash $exe).Hash -ne '2A7C7A5B31134AA22CA297EE2E822E78159678B948C3F7EED426335422812874') { throw 'Wrong executable' }
+          if (!(Test-Path "$env:SCOOP\shims\wrksafe-preview.exe")) { throw 'Missing command shim' }
+          $process = Start-Process $exe -ArgumentList '--workspace','https://ai.example.org','--configure-only','--disable-local-tools' -PassThru
+          if (!$process.WaitForExit(60000) -or $process.ExitCode -ne 0) { throw 'Configuration failed' }
+          & $scoop uninstall wrksafe-preview
+          if ($LASTEXITCODE -ne 0 -or (Test-Path $exe)) { throw 'Removal failed' }
