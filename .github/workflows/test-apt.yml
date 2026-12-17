@@ -1,0 +1,40 @@
+name: Test public APT repository
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Expected WrkSafe version
+        required: true
+permissions: {}
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Install using the signed repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          curl -fsSL https://wrksafe.com/apt/wrksafe.gpg -o wrksafe.gpg
+          test "$(gpg --show-keys --with-colons wrksafe.gpg | awk -F: '/^fpr:/ {print $10}')" = 98B3E26A140FCACD2A91B8DA67191DD7A08CC7EE
+          sudo install -Dm644 wrksafe.gpg /etc/apt/keyrings/wrksafe.gpg
+          echo 'deb [signed-by=/etc/apt/keyrings/wrksafe.gpg] https://wrksafe.com/apt stable main' | sudo tee /etc/apt/sources.list.d/wrksafe.list
+          sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/wrksafe.list -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any
+          sudo apt-get install -y --no-install-recommends "wrksafe=$VERSION" xauth xvfb
+          dpkg-query -W wrksafe
+          test "$(stat -c %a /opt/wrksafe/chrome-sandbox)" = 4755
+      - name: Check desktop provisioning
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_CONFIG_HOME=$(mktemp -d)
+          timeout 45 xvfb-run -a /usr/bin/wrksafe --workspace https://ai.example.org --configure-only --disable-local-tools
+          profile="$XDG_CONFIG_HOME/WrkSafe/config.json"
+          jq -e '.instanceUrl=="https://ai.example.org" and .mcp.enabled==false and .connector.probeEnabled==false' "$profile"
+          code=0
+          timeout 45 xvfb-run -a /usr/bin/wrksafe --workspace http://example.org --configure-only || code=$?
+          test "$code" = 2
+          jq -e '.instanceUrl=="https://ai.example.org"' "$profile"
