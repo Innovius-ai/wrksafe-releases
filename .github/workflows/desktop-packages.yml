@@ -48,7 +48,7 @@ jobs:
           const metadata = JSON.parse(asar.extractFile(app,'package.json'))
           if (metadata.version !== process.env.VERSION || metadata.wrksafeDesktop.channel !== 'production' || metadata.name !== 'wrksafe-desktop') throw new Error('Invalid production identity')
           if (asar.listPackage(app).some(f=>f.endsWith('.node'))) throw new Error('Platform specific module in payload')
-          fs.writeFileSync('icon.png',asar.extractFile(app,'static/wrksafe/icon.png'))
+          fs.writeFileSync('icon.png',asar.extractFile(app,require('node:path').join('static','wrksafe','icon.png')))
           const config = {
             appId:'com.wrksafe.desktop',productName:'WrkSafe',electronVersion:'37.10.3',
             directories:{output:'../out'},npmRebuild:false,nodeGypRebuild:false,
