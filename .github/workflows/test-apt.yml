@@ -22,7 +22,7 @@ jobs:
           test "$(gpg --show-keys --with-colons wrksafe.gpg | awk -F: '/^fpr:/ {print $10}')" = 98B3E26A140FCACD2A91B8DA67191DD7A08CC7EE
           sudo install -Dm644 wrksafe.gpg /etc/apt/keyrings/wrksafe.gpg
           echo 'deb [signed-by=/etc/apt/keyrings/wrksafe.gpg] https://wrksafe.com/apt stable main' | sudo tee /etc/apt/sources.list.d/wrksafe.list
-          sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/wrksafe.list -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any
+          sudo apt-get update
           sudo apt-get install -y --no-install-recommends "wrksafe=$VERSION" xauth xvfb
           dpkg-query -W wrksafe
           test "$(stat -c %a /opt/wrksafe/chrome-sandbox)" = 4755
