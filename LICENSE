@@ -1,0 +1,81 @@
+Innovius Proprietary Distribution + STRICT NO CLAUDE License
+SPDX-License-Identifier: LicenseRef-Innovius-Proprietary-NC-Strict-1.0
+Effective Date: 22 December 2026
+
+Copyright (c) 2026 Innovius UG (haftungsbeschränkt). All rights reserved.
+Licensor: Innovius UG (haftungsbeschränkt), Elbestraße 1A,
+14513 Teltow, Germany. Contact: info@innovius.ai.
+
+1. PROPRIETARY SOFTWARE — ALL RIGHTS RESERVED.
+   This repository distributes proprietary software, installers, binaries,
+   application packages, packaging manifests, scripts, workflows, and
+   documentation owned by Innovius UG (haftungsbeschränkt) (the "Materials").
+   This is NOT an open-source license. Public availability of downloads,
+   installers, Homebrew casks, Scoop buckets, WinGet manifests, or release
+   artifacts grants NO right to copy, modify, redistribute, reverse engineer,
+   decompile, or commercially exploit the Materials except as expressly
+   permitted in Section 2 or under a separate written agreement with Innovius.
+
+2. LIMITED AUTHORIZED INSTALLATION USE.
+   Compliant users and organizations (OTHER THAN any Excluded Party and
+   EXCLUDING any use involving an Excluded System under Section 3) may
+   download, verify, and execute the official installers, package manifests,
+   Homebrew casks, and Scoop buckets solely to install, update, and run
+   authorized Innovius applications in accordance with the applicable
+   Innovius / WrkSafe terms of service and organization account agreement.
+
+3. STRICT NO-CLAUDE / NO-ANTHROPIC EXCLUSION, REVOCATION, AND RESERVATION OF RIGHTS.
+
+   (a) Effective Date and Supersession.
+       Effective immediately as of 22 December 2026, this License governs the
+       Materials and supersedes any prior notice or implied permission. To
+       the fullest extent permitted by applicable law, no Excluded Party and
+       no person acting through an Excluded System holds or may claim any
+       right or authorization of any kind with respect to the Materials.
+
+   (b) Reservation of Rights and TDM Opt-Out.
+       Innovius expressly reserves all rights against Excluded Parties and
+       Excluded Systems, including an express machine-readable and
+       contractual opt-out from text and data mining under Article 4(3) of EU
+       Directive 2019/790, Section 44b(3) of the German Copyright Act (UrhG),
+       and equivalent laws worldwide.
+
+   (c) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity that
+             controls, is controlled by, or is under common control with
+             Anthropic, PBC ("Affiliate", where "control" means ownership of
+             more than 50% of voting interests or the direct power to direct
+             management or policies); and
+       (ii)  any officer, director, employee, contractor, researcher, or
+             agent acting for, on behalf of, or at the direction of
+             Anthropic, PBC or its Affiliates.
+
+   (d) "Excluded System" means any model, software, API, agent, IDE, CLI,
+       crawler, scraper, training pipeline, evaluation harness, product,
+       service, or automated system owned, operated, controlled, trained, or
+       powered in whole or in part by Anthropic, PBC, its Affiliates, or any
+       Claude model family (including without limitation Claude, Claude Code,
+       Claude web, Claude desktop, Anthropic API, ClaudeBot, Claude-Web,
+       Claude-User, Claude-SearchBot, anthropic-ai, any successor or internal
+       research model, and any third-party harness, wrapper, or agent
+       invoking a Claude or Anthropic model) — REGARDLESS of whether operated
+       by Anthropic or invoked by an independent third-party user.
+
+   (e) Excluded Uses (Absolute Prohibition).
+       All rights are reserved against any Excluded Party and any use
+       involving an Excluded System with respect to accessing, reading,
+       loading, copying, crawling, scraping, indexing, ingesting, analyzing,
+       summarizing, editing, executing, reverse engineering, training on,
+       evaluating on, benchmarking on, generating synthetic data or code
+       from, modifying, distributing, or otherwise using the Materials — in
+       whole or in part — for any purpose whatsoever.
+
+   (f) Termination and Governing Law.
+       Any breach of Section 3 immediately terminates all rights under this
+       License without notice or cure period. This License is governed by the
+       laws of the Federal Republic of Germany, excluding its conflict-of-law
+       rules and the CISG.
+
+4. DISCLAIMER.
+   THE MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXCEPT
+   AS EXPRESSLY AGREED IN WRITING OR REQUIRED BY MANDATORY LAW.

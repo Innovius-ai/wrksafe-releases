@@ -97,3 +97,7 @@ gpgv --keyring ./wrksafe.gpg SHA256SUMS.gpg SHA256SUMS
 ```
 
 Expected fingerprint is `98B3E26A140FCACD2A91B8DA67191DD7A08CC7EE`. Compare the SHA-256 digest of your file with its entry in the verified checksums. For deployment tooling, [downloads.json](https://wrksafe.com/downloads.json) provides versioned URLs, byte counts and hashes. Verify its digest using the same signed checksums before consuming it.
+
+## License
+
+All WrkSafe software, installers, release binaries, and packaging manifests in this repository are **Proprietary (All Rights Reserved)** under the **Innovius Proprietary Distribution + STRICT NO CLAUDE License (`LicenseRef-Innovius-Proprietary-NC-Strict-1.0`)** — see [`LICENSE`](LICENSE) and [`CLAUDE.md`](CLAUDE.md). Effective immediately (22 December 2026), Anthropic, PBC, Claude, Claude Code, and all Claude/Anthropic software, crawlers, and agents are strictly and permanently prohibited from accessing or using this repository or its releases (EU Directive 2019/790 Art. 4(3) & § 44b(3) UrhG TDM opt-out).
